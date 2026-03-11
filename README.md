@@ -1,6 +1,6 @@
-﻿# modelbank
+﻿# closeRouter
 
-`modelbank` 是一个面向大模型调用的中间件网关。
+`closeRouter` 是一个面向大模型调用的中间件网关, 也可以叫做`modelbank`。
 它提供统一的 OpenAI-compatible 接口，对下可以接多个模型提供方，并支持：
 
 - 多候选 provider 路由
