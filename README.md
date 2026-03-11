@@ -1,4 +1,4 @@
-﻿# closeRouter
+# closeRouter
 
 `closeRouter` 是一个面向大模型调用的中间件网关, 也可以叫做`modelbank`。
 它提供统一的 OpenAI-compatible 接口，对下可以接多个模型提供方，并支持：
@@ -349,23 +349,23 @@ $env:MODELBANK_REQUEST_LOG_DB_FILE="./logs/requests.sqlite"
 node packages/gateway/dist/index.js
 ```
 
-### MySQL ??
+### MySQL 导入导出
 
-????????????? SQLite???????? MySQL ?? schema ????????
+如果当前使用 SQLite，可以导出为 MySQL 兼容的 schema 与数据：
 
 ```bash
 npm run export-mysql-logs
 ```
 
-??????? SQLite ????? `logs/request_logs.mysql.sql`???????????????
+该命令会从 SQLite 导出到 `logs/request_logs.mysql.sql`，便于在 MySQL 中恢复。
 
-????? modelbank ??? MySQL SQL dump ??? SQLite?
+如果已有 modelbank 的 MySQL SQL dump，可以导入回 SQLite：
 
 ```bash
 npm run import-mysql-logs
 ```
 
-???? dashboard ? Admin Tools ?????
+以上功能也可在 dashboard 的 Admin Tools 中操作。
 
 - `Export SQLite to MySQL SQL`
 - `Import MySQL SQL to SQLite`
