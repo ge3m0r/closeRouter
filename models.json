@@ -1,0 +1,246 @@
+﻿{
+  "models": [
+    {
+      "id": "default-chat",
+      "aliases": ["smart-latest", "chat-main", "main-chat"],
+      "family": "chat",
+      "provider": "openai",
+      "providerModelId": "gpt-4.1-mini",
+      "displayName": "Default Chat",
+      "default": true,
+      "capabilities": ["chat", "streaming", "tools", "structured-output"],
+      "contextWindow": 200000,
+      "maxOutputTokens": 4096,
+      "priority": 1,
+      "routes": [
+        {
+          "provider": "openai",
+          "providerModelId": "gpt-4.1-mini",
+          "priority": 1
+        },
+        {
+          "provider": "openrouter",
+          "providerModelId": "openai/gpt-4.1-mini",
+          "priority": 2
+        },
+        {
+          "provider": "anthropic",
+          "providerModelId": "claude-3-5-sonnet-latest",
+          "priority": 3
+        }
+      ]
+    },
+    {
+      "id": "fast-chat",
+      "aliases": ["low-latency-chat", "quick-chat"],
+      "family": "chat",
+      "provider": "groq",
+      "providerModelId": "llama-3.3-70b-versatile",
+      "displayName": "Fast Chat",
+      "capabilities": ["chat", "streaming", "tools"],
+      "contextWindow": 131072,
+      "maxOutputTokens": 8192,
+      "priority": 2,
+      "routes": [
+        {
+          "provider": "groq",
+          "providerModelId": "llama-3.3-70b-versatile",
+          "priority": 1
+        },
+        {
+          "provider": "deepseek",
+          "providerModelId": "deepseek-chat",
+          "priority": 2
+        }
+      ]
+    },
+    {
+      "id": "long-context",
+      "aliases": ["large-context", "doc-chat"],
+      "family": "chat",
+      "provider": "openai",
+      "providerModelId": "gpt-4.1-mini",
+      "displayName": "Long Context",
+      "capabilities": ["chat", "streaming", "tools", "structured-output"],
+      "contextWindow": 1000000,
+      "maxOutputTokens": 32768,
+      "priority": 3,
+      "routes": [
+        {
+          "provider": "openai",
+          "providerModelId": "gpt-4.1-mini",
+          "priority": 1
+        },
+        {
+          "provider": "anthropic",
+          "providerModelId": "claude-3-5-sonnet-latest",
+          "priority": 2
+        },
+        {
+          "provider": "qwen",
+          "providerModelId": "qwen-max",
+          "priority": 3
+        }
+      ]
+    },
+    {
+      "id": "balanced-chat",
+      "aliases": ["cost-effective-chat", "fallback-chat"],
+      "family": "chat",
+      "provider": "deepseek",
+      "providerModelId": "deepseek-chat",
+      "displayName": "Balanced Chat",
+      "capabilities": ["chat", "streaming", "tools"],
+      "contextWindow": 128000,
+      "maxOutputTokens": 8192,
+      "priority": 4,
+      "routes": [
+        {
+          "provider": "deepseek",
+          "providerModelId": "deepseek-chat",
+          "priority": 1
+        },
+        {
+          "provider": "moonshot",
+          "providerModelId": "kimi-k2-0905-preview",
+          "priority": 2
+        },
+        {
+          "provider": "qwen",
+          "providerModelId": "qwen-max",
+          "priority": 3
+        }
+      ]
+    },
+    {
+      "id": "premium-chat",
+      "aliases": ["quality-chat", "creative-chat"],
+      "family": "chat",
+      "provider": "anthropic",
+      "providerModelId": "claude-3-5-sonnet-latest",
+      "displayName": "Premium Chat",
+      "capabilities": ["chat", "streaming", "tools"],
+      "contextWindow": 200000,
+      "maxOutputTokens": 8192,
+      "priority": 5,
+      "routes": [
+        {
+          "provider": "anthropic",
+          "providerModelId": "claude-3-5-sonnet-latest",
+          "priority": 1
+        },
+        {
+          "provider": "openrouter",
+          "providerModelId": "openai/gpt-4.1-mini",
+          "priority": 2
+        },
+        {
+          "provider": "openai",
+          "providerModelId": "gpt-4.1-mini",
+          "priority": 3
+        }
+      ]
+    },
+    {
+      "id": "openai/gpt-4.1-mini",
+      "family": "chat",
+      "provider": "openai",
+      "providerModelId": "gpt-4.1-mini",
+      "displayName": "GPT-4.1 mini",
+      "capabilities": ["chat", "streaming", "tools", "structured-output"],
+      "contextWindow": 1000000,
+      "maxOutputTokens": 32768,
+      "priority": 10
+    },
+    {
+      "id": "openrouter/gpt-4.1-mini",
+      "family": "chat",
+      "provider": "openrouter",
+      "providerModelId": "openai/gpt-4.1-mini",
+      "displayName": "OpenRouter GPT-4.1 mini",
+      "capabilities": ["chat", "streaming", "tools", "structured-output"],
+      "contextWindow": 1000000,
+      "maxOutputTokens": 32768,
+      "priority": 11
+    },
+    {
+      "id": "deepseek/deepseek-chat",
+      "family": "chat",
+      "provider": "deepseek",
+      "providerModelId": "deepseek-chat",
+      "displayName": "DeepSeek Chat",
+      "capabilities": ["chat", "streaming", "tools"],
+      "contextWindow": 128000,
+      "maxOutputTokens": 8192,
+      "priority": 12
+    },
+    {
+      "id": "groq/llama-3.3-70b-versatile",
+      "family": "chat",
+      "provider": "groq",
+      "providerModelId": "llama-3.3-70b-versatile",
+      "displayName": "Groq Llama 3.3 70B Versatile",
+      "capabilities": ["chat", "streaming", "tools"],
+      "contextWindow": 131072,
+      "maxOutputTokens": 8192,
+      "priority": 13
+    },
+    {
+      "id": "together/meta-llama-3.1-70b-instruct-turbo",
+      "family": "chat",
+      "provider": "together",
+      "providerModelId": "meta-llama/Meta-Llama-3.1-70B-Instruct-Turbo",
+      "displayName": "Together Llama 3.1 70B Turbo",
+      "capabilities": ["chat", "streaming", "tools"],
+      "contextWindow": 131072,
+      "maxOutputTokens": 8192,
+      "priority": 14
+    },
+    {
+      "id": "moonshot/kimi-k2",
+      "family": "chat",
+      "provider": "moonshot",
+      "providerModelId": "kimi-k2-0905-preview",
+      "displayName": "Moonshot Kimi K2",
+      "capabilities": ["chat", "streaming", "tools"],
+      "contextWindow": 128000,
+      "maxOutputTokens": 8192,
+      "priority": 15
+    },
+    {
+      "id": "qwen/qwen-max",
+      "family": "chat",
+      "provider": "qwen",
+      "providerModelId": "qwen-max",
+      "displayName": "Qwen Max",
+      "capabilities": ["chat", "streaming", "tools"],
+      "contextWindow": 131072,
+      "maxOutputTokens": 8192,
+      "priority": 16
+    },
+    {
+      "id": "anthropic/claude-3-5-sonnet-latest",
+      "family": "chat",
+      "provider": "anthropic",
+      "providerModelId": "claude-3-5-sonnet-latest",
+      "displayName": "Claude 3.5 Sonnet Latest",
+      "capabilities": ["chat", "streaming", "tools"],
+      "contextWindow": 200000,
+      "maxOutputTokens": 8192,
+      "priority": 20
+    },
+    {
+      "id": "custom/openai-compatible",
+      "aliases": ["custom-chat"],
+      "family": "chat",
+      "provider": "openai",
+      "providerModelId": "your-model-id",
+      "displayName": "Custom OpenAI Compatible",
+      "capabilities": ["chat", "streaming", "tools", "structured-output"],
+      "contextWindow": 128000,
+      "maxOutputTokens": 8192,
+      "baseUrl": "https://your-openai-compatible-endpoint.example.com",
+      "apiKeyEnv": "CUSTOM_OPENAI_COMPATIBLE_API_KEY"
+    }
+  ]
+}

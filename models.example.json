@@ -1,0 +1,48 @@
+{
+  "models": [
+    {
+      "id": "default-chat",
+      "aliases": ["smart-latest"],
+      "family": "chat",
+      "provider": "openai",
+      "providerModelId": "gpt-4.1-mini",
+      "displayName": "Default Chat",
+      "default": true,
+      "capabilities": ["chat", "streaming", "tools", "structured-output"],
+      "contextWindow": 200000,
+      "maxOutputTokens": 4096,
+      "pricing": {
+        "inputPer1M": 5,
+        "outputPer1M": 15
+      },
+      "priority": 1,
+      "routes": [
+        {
+          "provider": "openai",
+          "providerModelId": "gpt-4.1-mini",
+          "priority": 1
+        },
+        {
+          "provider": "anthropic",
+          "providerModelId": "claude-3-5-sonnet-latest",
+          "priority": 2
+        }
+      ]
+    },
+    {
+      "id": "fast-chat",
+      "family": "chat",
+      "provider": "deepseek",
+      "providerModelId": "deepseek-chat",
+      "displayName": "Fast Chat",
+      "capabilities": ["chat", "streaming"],
+      "contextWindow": 128000,
+      "maxOutputTokens": 4096,
+      "pricing": {
+        "inputPer1M": 0.5,
+        "outputPer1M": 1.5
+      },
+      "priority": 2
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "providers": [
+    {
+      "id": "openai",
+      "type": "openai-compatible",
+      "displayName": "OpenAI",
+      "baseUrl": "https://api.openai.com",
+      "apiKeyEnv": "OPENAI_API_KEY"
+    },
+    {
+      "id": "openrouter",
+      "type": "openai-compatible",
+      "displayName": "OpenRouter",
+      "baseUrl": "https://openrouter.ai/api",
+      "apiKeyEnv": "OPENROUTER_API_KEY"
+    },
+    {
+      "id": "deepseek",
+      "type": "openai-compatible",
+      "displayName": "DeepSeek",
+      "baseUrl": "https://api.deepseek.com",
+      "apiKeyEnv": "DEEPSEEK_API_KEY"
+    },
+    {
+      "id": "groq",
+      "type": "openai-compatible",
+      "displayName": "Groq",
+      "baseUrl": "https://api.groq.com/openai",
+      "apiKeyEnv": "GROQ_API_KEY"
+    },
+    {
+      "id": "together",
+      "type": "openai-compatible",
+      "displayName": "Together",
+      "baseUrl": "https://api.together.xyz/v1",
+      "apiKeyEnv": "TOGETHER_API_KEY"
+    },
+    {
+      "id": "moonshot",
+      "type": "openai-compatible",
+      "displayName": "Moonshot",
+      "baseUrl": "https://api.moonshot.cn/v1",
+      "apiKeyEnv": "MOONSHOT_API_KEY"
+    },
+    {
+      "id": "qwen",
+      "type": "openai-compatible",
+      "displayName": "Qwen Compatible",
+      "baseUrl": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+      "apiKeyEnv": "QWEN_API_KEY"
+    },
+    {
+      "id": "anthropic",
+      "type": "anthropic",
+      "displayName": "Anthropic",
+      "baseUrl": "https://api.anthropic.com",
+      "apiKeyEnv": "ANTHROPIC_API_KEY"
+    }
+  ]
+}

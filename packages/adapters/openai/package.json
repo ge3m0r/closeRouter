@@ -1,0 +1,19 @@
+﻿{
+  "name": "@modelbank/openai-adapter",
+  "version": "0.1.0",
+  "type": "module",
+  "dependencies": {
+    "@modelbank/core": "0.1.0"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  }
+}

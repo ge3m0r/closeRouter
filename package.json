@@ -1,0 +1,25 @@
+{
+  "name": "modelbank",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Unified LLM gateway and routing platform",
+  "workspaces": [
+    "packages/*",
+    "packages/adapters/*"
+  ],
+  "scripts": {
+    "build": "npm run build -w @modelbank/core && npm run build -w @modelbank/registry && npm run build -w @modelbank/router && npm run build -w @modelbank/openai-adapter && npm run build -w @modelbank/anthropic-adapter && npm run build -w @modelbank/gateway",
+    "typecheck": "npm run typecheck -w @modelbank/core && npm run typecheck -w @modelbank/registry && npm run typecheck -w @modelbank/router && npm run typecheck -w @modelbank/openai-adapter && npm run typecheck -w @modelbank/anthropic-adapter && npm run typecheck -w @modelbank/gateway",
+    "test": "vitest run",
+    "migrate-logs": "npm run build -w @modelbank/gateway && node packages/gateway/dist/log-maintenance.js migrate",
+    "prune-logs": "npm run build -w @modelbank/gateway && node packages/gateway/dist/log-maintenance.js prune",
+    "export-mysql-logs": "npm run build -w @modelbank/gateway && node packages/gateway/dist/log-maintenance.js export-mysql",
+    "import-mysql-logs": "npm run build -w @modelbank/gateway && node packages/gateway/dist/log-maintenance.js import-mysql"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "typescript": "^5.7.3",
+    "vitest": "^4.0.7"
+  }
+}
