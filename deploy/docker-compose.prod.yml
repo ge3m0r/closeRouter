@@ -1,0 +1,32 @@
+services:
+  gateway:
+    image: ${MODELBANK_IMAGE:-modelbank:latest}
+    env_file:
+      - ./env/prod.env.example
+    volumes:
+      - gateway_config_prod:/app/config
+      - gateway_data_prod:/app/data
+    restart: always
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/health').then((r)=>{if(!r.ok) process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  nginx:
+    image: nginx:1.27-alpine
+    depends_on:
+      gateway:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/modelbank.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./certs:/etc/nginx/certs:ro
+    restart: always
+
+volumes:
+  gateway_config_prod:
+  gateway_data_prod:

@@ -1,4 +1,4 @@
-﻿{
+{
   "name": "@modelbank/gateway",
   "version": "0.1.0",
   "type": "module",
@@ -7,7 +7,8 @@
     "@modelbank/core": "0.1.0",
     "@modelbank/openai-adapter": "0.1.0",
     "@modelbank/registry": "0.1.0",
-    "@modelbank/router": "0.1.0"
+    "@modelbank/router": "0.1.0",
+    "mysql2": "^3.19.1"
   },
   "exports": {
     ".": {
@@ -15,7 +16,9 @@
       "import": "./dist/index.js"
     }
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit"

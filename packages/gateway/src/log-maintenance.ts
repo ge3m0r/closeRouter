@@ -1,4 +1,4 @@
-﻿import { access, mkdir, readFile, writeFile } from 'node:fs/promises'
+import { access, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { DatabaseSync } from 'node:sqlite'
@@ -18,6 +18,7 @@ export interface RequestLogStoreHealth {
   jsonlPath: string
   sqlitePath: string
   mysqlUrl?: string
+  mysqlTable: string
   mysqlSqlFile: string
   retentionDays?: number
   supportedTargets: string[]
@@ -56,6 +57,7 @@ export function resolveRequestLogStoreHealth(): RequestLogStoreHealth {
     jsonlPath: resolve(process.env.MODELBANK_REQUEST_LOG_FILE ?? 'logs/requests.jsonl'),
     sqlitePath: resolve(process.env.MODELBANK_REQUEST_LOG_DB_FILE ?? 'logs/requests.sqlite'),
     mysqlUrl: process.env.MODELBANK_REQUEST_LOG_MYSQL_URL,
+    mysqlTable: (process.env.MODELBANK_REQUEST_LOG_MYSQL_TABLE ?? 'request_logs').trim() || 'request_logs',
     mysqlSqlFile: resolve(process.env.MODELBANK_REQUEST_LOG_MYSQL_SQL_FILE ?? 'logs/request_logs.mysql.sql'),
     retentionDays: readPositiveIntEnv('MODELBANK_REQUEST_LOG_RETENTION_DAYS'),
     supportedTargets: ['jsonl->sqlite', 'sqlite->mysql-sql', 'mysql-sql->sqlite'],
@@ -252,6 +254,10 @@ function renderMysqlInsert(entry: RequestLogEntry): string {
   const values = [
     quoteSql(normalized.requestId),
     quoteNullable(normalized.tenantId),
+    quoteNullable(normalized.userId),
+    quoteNullable(normalized.username),
+    quoteNullable(normalized.apiKeyId),
+    quoteNullable(normalized.apiKeyLabel),
     quoteSql(normalized.endpoint),
     quoteSql(normalized.model),
     quoteNullable(normalized.provider),
@@ -263,12 +269,15 @@ function renderMysqlInsert(entry: RequestLogEntry): string {
     String(normalized.usage?.outputTokens ?? 0),
     String(normalized.usage?.totalTokens ?? 0),
     quoteNullable(normalized.attempts ? JSON.stringify(normalized.attempts) : undefined),
+    quoteNullable(normalized.route?.selectionMode),
+    quoteNullable(normalized.route?.strategy),
+    quoteNullable(normalized.route?.reasons ? JSON.stringify(normalized.route.reasons) : undefined),
     quoteNullable(normalized.error?.code),
     quoteNullable(normalized.error?.category),
     quoteNullable(normalized.error?.message),
   ]
 
-  return 'INSERT INTO `request_logs` (`request_id`, `tenant_id`, `endpoint`, `model`, `provider`, `success`, `stream`, `started_at`, `duration_ms`, `input_tokens`, `output_tokens`, `total_tokens`, `attempts_json`, `error_code`, `error_category`, `error_message`) VALUES (' + values.join(', ') + ');'
+  return 'INSERT INTO `request_logs` (`request_id`, `tenant_id`, `user_id`, `username`, `api_key_id`, `api_key_label`, `endpoint`, `model`, `provider`, `success`, `stream`, `started_at`, `duration_ms`, `input_tokens`, `output_tokens`, `total_tokens`, `attempts_json`, `route_selection_mode`, `route_strategy`, `route_reasons_json`, `error_code`, `error_category`, `error_message`) VALUES (' + values.join(', ') + ');'
 }
 
 function parseMysqlDump(content: string): RequestLogEntry[] {
@@ -277,31 +286,41 @@ function parseMysqlDump(content: string): RequestLogEntry[] {
 
   for (const match of matches) {
     const values = splitSqlValues(match[1] ?? '')
-    if (values.length !== 16) {
+    if (values.length !== 23) {
       continue
     }
 
-    const attemptsJson = parseSqlValue(values[12])
-    const errorMessage = parseSqlValue(values[15])
+    const attemptsJson = parseSqlValue(values[16])
+    const routeReasonsJson = parseSqlValue(values[19])
+    const errorMessage = parseSqlValue(values[22])
     entries.push(normalizeEntry({
       requestId: String(parseSqlValue(values[0]) ?? ''),
       tenantId: toOptionalString(parseSqlValue(values[1])),
-      endpoint: String(parseSqlValue(values[2]) ?? ''),
-      model: String(parseSqlValue(values[3]) ?? ''),
-      provider: toOptionalString(parseSqlValue(values[4])),
-      success: Number(parseSqlValue(values[5]) ?? 0) === 1,
-      stream: Number(parseSqlValue(values[6]) ?? 0) === 1,
-      startedAt: fromMysqlDateTime(String(parseSqlValue(values[7]) ?? '')),
-      durationMs: Number(parseSqlValue(values[8]) ?? 0),
+      userId: toOptionalString(parseSqlValue(values[2])),
+      username: toOptionalString(parseSqlValue(values[3])),
+      apiKeyId: toOptionalString(parseSqlValue(values[4])),
+      apiKeyLabel: toOptionalString(parseSqlValue(values[5])),
+      endpoint: String(parseSqlValue(values[6]) ?? ''),
+      model: String(parseSqlValue(values[7]) ?? ''),
+      provider: toOptionalString(parseSqlValue(values[8])),
+      success: Number(parseSqlValue(values[9]) ?? 0) === 1,
+      stream: Number(parseSqlValue(values[10]) ?? 0) === 1,
+      startedAt: fromMysqlDateTime(String(parseSqlValue(values[11]) ?? '')),
+      durationMs: Number(parseSqlValue(values[12]) ?? 0),
       usage: {
-        inputTokens: Number(parseSqlValue(values[9]) ?? 0),
-        outputTokens: Number(parseSqlValue(values[10]) ?? 0),
-        totalTokens: Number(parseSqlValue(values[11]) ?? 0),
+        inputTokens: Number(parseSqlValue(values[13]) ?? 0),
+        outputTokens: Number(parseSqlValue(values[14]) ?? 0),
+        totalTokens: Number(parseSqlValue(values[15]) ?? 0),
       },
       attempts: typeof attemptsJson === 'string' && attemptsJson ? safeJsonParseArray(attemptsJson) : undefined,
+      route: parseSqlValue(values[17]) || parseSqlValue(values[18]) || routeReasonsJson ? {
+        selectionMode: toOptionalString(parseSqlValue(values[17])),
+        strategy: toOptionalString(parseSqlValue(values[18])),
+        reasons: typeof routeReasonsJson === 'string' && routeReasonsJson ? safeJsonParseArray(routeReasonsJson) : undefined,
+      } : undefined,
       error: errorMessage ? {
-        code: toOptionalString(parseSqlValue(values[13])),
-        category: toOptionalString(parseSqlValue(values[14])) as ErrorCategory | undefined,
+        code: toOptionalString(parseSqlValue(values[20])),
+        category: toOptionalString(parseSqlValue(values[21])) as ErrorCategory | undefined,
         message: String(errorMessage),
       } : undefined,
     }))

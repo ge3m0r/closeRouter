@@ -1,4 +1,4 @@
-﻿import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mkdtemp, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -6,11 +6,17 @@ import {
   classifyErrorCategory,
   createRequestLogStoreFromOptions,
   MySqlRequestLogStore,
+  readActiveAlerts,
   readDailyModelUsageStats,
   readEndpointUsageStats,
+  readErrorTracking,
   readModelUsageStats,
+  readProviderSlaStats,
   readProviderUsageStats,
+  readRouteAuditTrail,
+  readSlowRequests,
   readTenantUsageStats,
+  readUsageSummary,
   setRequestLogStore,
   SQLiteRequestLogStore,
   type RequestLogEntry,
@@ -32,6 +38,8 @@ describe('model usage stats', () => {
     delete process.env.MODELBANK_REQUEST_LOG_FILE
     delete process.env.MODELBANK_REQUEST_LOG_DB_FILE
     delete process.env.MODELBANK_REQUEST_LOG_STORE
+    delete process.env.MODELBANK_REQUEST_LOG_MYSQL_URL
+    delete process.env.MODELBANK_REQUEST_LOG_MYSQL_TABLE
     setRequestLogStore(undefined)
   })
 
@@ -417,6 +425,112 @@ describe('model usage stats', () => {
 
     expect(store).toBeInstanceOf(MySqlRequestLogStore)
   })
+  it('reads mysql rows through the shared sql store base', async () => {
+    process.env.MODELBANK_REQUEST_LOG_STORE = 'mysql'
+    process.env.MODELBANK_REQUEST_LOG_MYSQL_URL = 'mysql://root:secret@127.0.0.1:3306/modelbank'
+    process.env.MODELBANK_REQUEST_LOG_MYSQL_TABLE = 'request_logs'
+
+    const execute = vi.fn(async (sql: string, values?: unknown[]) => {
+      if (sql.includes('CREATE TABLE IF NOT EXISTS `request_logs`')) {
+        return [[], []] as const
+      }
+      if (sql.includes('FROM `request_logs`') && sql.includes('ORDER BY started_at ASC')) {
+        expect(values).toEqual(['tenant-a'])
+        return [[{
+          request_id: 'mysql-read-1',
+          tenant_id: 'tenant-a',
+          user_id: 'user-1',
+          username: 'alice',
+          endpoint: '/v1/chat/completions',
+          model: 'default-chat',
+          provider: 'openai',
+          success: 1,
+          stream: 0,
+          started_at: '2026-03-10 00:00:00.000',
+          duration_ms: 120,
+          input_tokens: 10,
+          output_tokens: 20,
+          total_tokens: 30,
+          attempts_json: '["openai"]',
+          error_code: null,
+          error_category: null,
+          error_message: null,
+        }], []] as const
+      }
+      throw new Error('Unexpected SQL: ' + sql)
+    })
+
+    const store = new MySqlRequestLogStore('mysql://root:secret@127.0.0.1:3306/modelbank', 'request_logs', { execute } as never)
+    const rows = await store.read({ tenant: 'tenant-a' })
+
+    expect(rows).toHaveLength(1)
+    expect(rows[0]?.requestId).toBe('mysql-read-1')
+    expect(rows[0]?.startedAt).toBe('2026-03-10T00:00:00.000Z')
+    expect(rows[0]?.attempts).toEqual(['openai'])
+    expect(rows[0]?.username).toBe('alice')
+  })
+  it('writes logs and aggregates stats directly from mysql store', async () => {
+    process.env.MODELBANK_REQUEST_LOG_STORE = 'mysql'
+    process.env.MODELBANK_REQUEST_LOG_MYSQL_URL = 'mysql://root:secret@127.0.0.1:3306/modelbank'
+    process.env.MODELBANK_REQUEST_LOG_MYSQL_TABLE = 'request_logs'
+
+    const execute = vi.fn(async (sql: string, values?: unknown[]) => {
+      if (sql.includes('CREATE TABLE IF NOT EXISTS `request_logs`')) {
+        return [[], []] as const
+      }
+      if (sql.includes('INSERT INTO `request_logs`')) {
+        return [{ affectedRows: 1 }, []] as const
+      }
+      if (sql.includes("'summary' AS summary_key")) {
+        expect(values).toEqual(['tenant-a'])
+        return [[{ summary_key: 'summary', total_requests: 2, successful_requests: 1, failed_requests: 1, streaming_requests: 0, average_duration_ms: 150, input_tokens: 10, output_tokens: 20, total_tokens: 30 }], []] as const
+      }
+      if (sql.includes('GROUP BY model, provider')) {
+        expect(values).toEqual(['tenant-a'])
+        return [[{ model_key: 'default-chat', provider: 'openai', count: 2, success_count: 1, failure_count: 1 }], []] as const
+      }
+      if (sql.includes("COALESCE(error_category, 'unknown') AS error_category")) {
+        expect(values).toEqual(['tenant-a'])
+        return [[{ model_key: 'default-chat', error_category: 'rate_limit', count: 1 }], []] as const
+      }
+      if (sql.includes('GROUP BY model')) {
+        expect(values).toEqual(['tenant-a'])
+        return [[{ model_key: 'default-chat', total_requests: 2, successful_requests: 1, failed_requests: 1, streaming_requests: 0, average_duration_ms: 150, input_tokens: 10, output_tokens: 20, total_tokens: 30 }], []] as const
+      }
+      throw new Error('Unexpected SQL: ' + sql)
+    })
+
+    const store = new MySqlRequestLogStore('mysql://root:secret@127.0.0.1:3306/modelbank', 'request_logs', { execute } as never)
+    await store.append({
+      requestId: 'mysql-runtime-1',
+      tenantId: 'tenant-a',
+      userId: 'user-1',
+      username: 'alice',
+      endpoint: '/v1/chat/completions',
+      model: 'default-chat',
+      provider: 'openai',
+      success: true,
+      stream: false,
+      startedAt: '2026-03-10T00:00:00.000Z',
+      durationMs: 120,
+      usage: { inputTokens: 10, outputTokens: 20, totalTokens: 30 },
+    })
+
+    expect(execute).toHaveBeenNthCalledWith(1, expect.stringContaining('CREATE TABLE IF NOT EXISTS `request_logs`'))
+    expect(execute).toHaveBeenNthCalledWith(2, expect.stringContaining('INSERT INTO `request_logs`'), expect.arrayContaining(['mysql-runtime-1', 'tenant-a', 'user-1', 'alice']))
+
+    setRequestLogStore(store)
+    const stats = await readModelUsageStats({ tenant: 'tenant-a' })
+    const summary = await readUsageSummary({ tenant: 'tenant-a' })
+
+    expect(stats).toHaveLength(1)
+    expect(stats[0]?.model).toBe('default-chat')
+    expect(stats[0]?.providers[0]?.provider).toBe('openai')
+    expect(stats[0]?.errorCategories[0]?.category).toBe('rate_limit')
+    expect(summary.totalRequests).toBe(2)
+    expect(summary.totalTokens).toBe(30)
+  })
+
   it('reads matching stats from sqlite without jsonl', async () => {
     process.env.MODELBANK_REQUEST_LOG_STORE = 'sqlite'
     process.env.MODELBANK_REQUEST_LOG_DB_FILE = logDbFile
@@ -457,6 +571,69 @@ describe('model usage stats', () => {
     expect(stats[0]?.successfulRequests).toBe(1)
     expect(stats[0]?.totalTokens).toBe(12)
   })
+  it('builds observability views from an injected request log store', async () => {
+    const entries: RequestLogEntry[] = [
+      {
+        requestId: 'obs-1',
+        endpoint: '/v1/chat/completions',
+        model: 'default-chat',
+        provider: 'openai',
+        tenantId: 'tenant-a',
+        username: 'alice',
+        success: false,
+        stream: false,
+        startedAt: '2026-03-10T00:00:00.000Z',
+        durationMs: 6200,
+        attempts: ['openai:default-chat:retryable-failed:timeout', 'deepseek:fast-chat:ok'],
+        route: {
+          selectionMode: 'auto',
+          strategy: 'latency-weighted',
+          reasons: ['client requested automatic model selection', 'selected fast-chat based on context fit'],
+        },
+        error: { code: 'RATE_LIMITED', message: '429 quota reached' },
+      },
+      {
+        requestId: 'obs-2',
+        endpoint: '/v1/responses',
+        model: 'fast-chat',
+        provider: 'deepseek',
+        tenantId: 'tenant-b',
+        username: 'bob',
+        success: true,
+        stream: true,
+        startedAt: '2026-03-10T00:01:00.000Z',
+        durationMs: 180,
+        attempts: ['deepseek:fast-chat:ok'],
+        route: {
+          selectionMode: 'explicit',
+          strategy: 'direct',
+          reasons: ['requested model fast-chat'],
+        },
+      },
+    ]
+
+    setRequestLogStore({
+      append: vi.fn(),
+      read: vi.fn().mockResolvedValue(entries),
+    })
+
+    process.env.MODELBANK_ALERT_ROUTE_FAILOVER_WARN_COUNT = '1'
+    const errors = await readErrorTracking()
+    const slowRequests = await readSlowRequests({}, { thresholdMs: 5000 })
+    const providerSla = await readProviderSlaStats({}, { slowThresholdMs: 5000 })
+    const routes = await readRouteAuditTrail()
+    const alerts = await readActiveAlerts()
+    delete process.env.MODELBANK_ALERT_ROUTE_FAILOVER_WARN_COUNT
+
+    expect(errors[0]?.errorCategory).toBe('rate_limit')
+    expect(errors[0]?.routeSelectionModes).toContain('auto')
+    expect(slowRequests[0]?.requestId).toBe('obs-1')
+    expect(providerSla.find((item) => item.provider === 'openai')?.slowRequestCount).toBe(1)
+    expect(routes[0]?.routeStrategy).toBe('direct')
+    expect(alerts.some((item) => item.category === 'error_rate')).toBe(true)
+    expect(alerts.some((item) => item.category === 'route_failover')).toBe(true)
+  })
+
   it('classifies common upstream failure categories', () => {
     expect(classifyErrorCategory('OPENAI_API_KEY_INVALID', 'Invalid API key')).toBe('authentication')
     expect(classifyErrorCategory('RATE_LIMITED', '429 quota reached')).toBe('rate_limit')

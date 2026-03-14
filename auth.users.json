@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "users": [
+    {
+      "id": "5b2d3a1e-7b72-4f74-b02f-d24fca293a46",
+      "username": "admin",
+      "displayName": "System Administrator",
+      "role": "admin",
+      "disabled": false,
+      "passwordHash": "4a072df5389d0f2fd78f9050b617cd2fc562e72bcced54bfbd9de424c5481174538f3298e499102c5b89e7c9732e068da078d760ae1e8b15442e084d7be857e2",
+      "passwordSalt": "0ecb1059b8bbfda812b4f01760cad6c5",
+      "createdAt": "2026-03-11T14:28:27.119Z",
+      "updatedAt": "2026-03-14T08:03:10.640Z",
+      "lastLoginAt": "2026-03-14T08:03:10.640Z"
+    },
+    {
+      "id": "7deb4522-75ae-4388-901e-c186a872606f",
+      "username": "germer",
+      "displayName": "germer",
+      "role": "user",
+      "disabled": false,
+      "passwordHash": "7a817295cc42d174bf5e688817660f88892f27178ee7fef1d58da3838d3f363cb2efd0e68ac0da567d02ad95afbd17373be09fa51f0db11bedf9997878195684",
+      "passwordSalt": "234c65b8230e292adf2219d9b28abdb3",
+      "createdAt": "2026-03-11T14:42:13.683Z",
+      "updatedAt": "2026-03-14T07:43:57.155Z",
+      "lastLoginAt": "2026-03-14T07:43:57.155Z"
+    },
+    {
+      "id": "e7d27b01-4106-47e8-8fbb-e842c664e373",
+      "username": "germer12",
+      "displayName": "germer12",
+      "role": "user",
+      "disabled": false,
+      "passwordHash": "fd9423cd2a994aa7dd711faf8081feeea8905b6bed83b703bfc1a4972339738ab408b6ce1d5ce5b799f742454b8a1c3cf9ebdb3ea975f981cc0f5c4402e27a06",
+      "passwordSalt": "885ccb1e281805b5a299c21c054ecb93",
+      "createdAt": "2026-03-14T05:28:04.440Z",
+      "updatedAt": "2026-03-14T05:28:04.440Z"
+    }
+  ],
+  "apiKeys": [
+    {
+      "id": "43a87646-3ed6-4a2f-9063-2b120b2f9ca6",
+      "userId": "5b2d3a1e-7b72-4f74-b02f-d24fca293a46",
+      "label": "dashboard-key",
+      "role": "admin",
+      "keyHash": "cf20b055f775ede2b84ee08bc4884db610d4c33402b310262abcce70c639f3a5",
+      "keyPrefix": "mbk_3824a2a2",
+      "disabled": true,
+      "createdAt": "2026-03-11T14:41:09.510Z",
+      "updatedAt": "2026-03-11T14:41:37.869Z"
+    },
+    {
+      "id": "290da832-269a-4f1a-a0a0-716220518538",
+      "userId": "7deb4522-75ae-4388-901e-c186a872606f",
+      "label": "dashboard-key",
+      "role": "user",
+      "keyHash": "7e36708ebf3bc0e7f9aeac45e9befcc67257b6f5c680cd0d538f1f37a7cd5efc",
+      "keyPrefix": "mbk_7afa899e",
+      "disabled": true,
+      "createdAt": "2026-03-11T14:44:00.650Z",
+      "updatedAt": "2026-03-11T17:14:37.567Z"
+    },
+    {
+      "id": "e19efa93-c79e-467f-a7af-42e215b834e6",
+      "userId": "7deb4522-75ae-4388-901e-c186a872606f",
+      "label": "key",
+      "role": "user",
+      "keyHash": "01b92582d1d4fd6ef9d4b52dcdb7e16596849fc9f8630e48531be6645be6f1c1",
+      "keyPrefix": "mbk_9c45fcc2",
+      "disabled": true,
+      "createdAt": "2026-03-11T17:15:08.114Z",
+      "updatedAt": "2026-03-11T17:29:47.162Z"
+    }
+  ]
+}

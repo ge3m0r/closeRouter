@@ -1,0 +1,17 @@
+services:
+  gateway:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    env_file:
+      - ./env/dev.env.example
+    volumes:
+      - ../models.json:/app/config/models.json
+      - ../providers.json:/app/config/providers.json
+      - ./env/dev.runtime.env.example:/app/config/.env.local
+      - ../auth.users.json:/app/config/auth.users.json
+      - ../logs:/app/data/logs
+      - ../storage:/app/data/storage
+    restart: unless-stopped

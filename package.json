@@ -15,7 +15,12 @@
     "migrate-logs": "npm run build -w @modelbank/gateway && node packages/gateway/dist/log-maintenance.js migrate",
     "prune-logs": "npm run build -w @modelbank/gateway && node packages/gateway/dist/log-maintenance.js prune",
     "export-mysql-logs": "npm run build -w @modelbank/gateway && node packages/gateway/dist/log-maintenance.js export-mysql",
-    "import-mysql-logs": "npm run build -w @modelbank/gateway && node packages/gateway/dist/log-maintenance.js import-mysql"
+    "import-mysql-logs": "npm run build -w @modelbank/gateway && node packages/gateway/dist/log-maintenance.js import-mysql",
+    "start": "node packages/gateway/dist/index.js",
+    "start:dry": "node packages/gateway/dist/index.js --dry-run",
+    "backup-state": "node scripts/backup-state.mjs",
+    "restore-state": "node scripts/restore-state.mjs",
+    "doctor-deploy": "node scripts/doctor-deploy.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.15.0",

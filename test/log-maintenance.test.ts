@@ -83,6 +83,8 @@ describe('log maintenance', () => {
     const store = new SQLiteRequestLogStore(sqliteFile)
     await store.append({
       requestId: 'mysql-1',
+      userId: 'user-1',
+      username: 'alice',
       endpoint: '/v1/chat/completions',
       model: 'default-chat',
       provider: 'openai',
@@ -103,9 +105,16 @@ describe('log maintenance', () => {
 
     expect(exportResult.exportedEntries).toBe(1)
     expect(dump).toContain('CREATE TABLE IF NOT EXISTS `request_logs`')
+    expect(dump).toContain('`user_id`')
+    expect(dump).toContain('`username`')
     expect(dump).toContain('INSERT INTO `request_logs`')
     expect(importResult.importedEntries).toBe(1)
     expect(importResult.totalRows).toBe(1)
+
+    const importedStore = new SQLiteRequestLogStore(importedSqlite)
+    const importedRows = await importedStore.read({ userId: 'user-1' })
+    expect(importedRows).toHaveLength(1)
+    expect(importedRows[0]?.username).toBe('alice')
   })
   it('applies sqlite retention policy from env', async () => {
     const store = new SQLiteRequestLogStore(sqliteFile)

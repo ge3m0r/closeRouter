@@ -62,7 +62,7 @@ export interface EmbeddingRequest {
   model: string
   input: string | string[]
   dimensions?: number
-  encodingFormat?: 'float'
+  encodingFormat?: 'float' | 'base64'
   metadata?: Record<string, string>
   requiredCapabilities?: ModelCapability[]
 }
@@ -91,7 +91,7 @@ export interface ChatResponse {
 export interface EmbeddingDataPoint {
   object: 'embedding'
   index: number
-  embedding: number[]
+  embedding: number[] | string
 }
 
 export interface EmbeddingResponse {
@@ -303,36 +303,48 @@ export function toOpenAiLikeStreamChunk(chunk: ChatStreamChunk) {
 export function toResponsesApiResponse(response: ChatResponse) {
   const firstChoice = response.choices[0]
   const message = firstChoice?.message
+  const output: Array<Record<string, unknown>> = []
+  const outputText = message?.content ?? ''
+
+  if (outputText) {
+    output.push({
+      id: `${response.id}:output_${output.length}`,
+      type: 'message',
+      role: 'assistant',
+      status: 'completed',
+      content: [
+        {
+          type: 'output_text',
+          text: outputText,
+        },
+      ],
+    })
+  }
+
+  for (const toolCall of message?.toolCalls ?? []) {
+    output.push({
+      id: `${response.id}:output_${output.length}`,
+      type: 'function_call',
+      call_id: toolCall.id,
+      name: toolCall.function.name,
+      arguments: toolCall.function.arguments,
+      status: 'completed',
+    })
+  }
+
   return {
     id: response.id,
     object: 'response',
     model: response.model,
     status: 'completed',
-    output: [
-      {
-        id: `${response.id}:output_0`,
-        type: 'message',
-        role: 'assistant',
-        content: [
-          ...(message?.content
-            ? [
-                {
-                  type: 'output_text',
-                  text: message.content,
-                },
-              ]
-            : []),
-          ...(
-            message?.toolCalls?.map((toolCall) => ({
-              type: 'function_call',
-              call_id: toolCall.id,
-              name: toolCall.function.name,
-              arguments: toolCall.function.arguments,
-            })) ?? []
-          ),
-        ],
-      },
-    ],
-    usage: response.usage,
+    output,
+    output_text: outputText,
+    usage: response.usage
+      ? {
+          input_tokens: response.usage.inputTokens,
+          output_tokens: response.usage.outputTokens,
+          total_tokens: response.usage.totalTokens,
+        }
+      : undefined,
   }
 }

@@ -1,4 +1,4 @@
-﻿import {
+import {
   ConfigurationError,
   ModelbankError,
   ModelNotFoundError,
@@ -13,6 +13,7 @@ import { OpenAiAdapter } from '@modelbank/openai-adapter'
 import { ModelRegistry, type ModelRegistration } from '@modelbank/registry'
 import { ModelRouter, type ProviderHealthStatus } from '@modelbank/router'
 import { GatewayProviderHealthTracker } from './provider-health.js'
+import type { UsageLimitPolicy } from './billing.js'
 
 export interface ProviderOverride {
   apiKey?: string
@@ -36,6 +37,7 @@ export interface TenantPolicy {
   allowedProviders?: string[]
   allowProviderOverrides?: boolean
   defaultModel?: string
+  limits?: UsageLimitPolicy
 }
 
 export type RoutingCostPreference = 'low' | 'balanced' | 'quality'
@@ -333,6 +335,25 @@ export function getVisibleModels(
   const filteredProviderRegistry = filterProviderRegistryForTenant(providerRegistry, tenantPolicy)
   const providers = createProvidersFromConfig(filteredProviderRegistry, readProviderOverrides(request, filteredProviderRegistry))
   const models = filterModelsForRuntime(registry.list(), tenantPolicy, Object.keys(providers))
+  const visibleRegistry = new ModelRegistry()
+  visibleRegistry.registerMany(models)
+
+  return {
+    models,
+    defaultModel: models.length > 0 ? pickDefaultModel(visibleRegistry, tenantPolicy) : undefined,
+  }
+}
+
+/** 仅按配置与租户策略返回可见模型，不创建 provider 运行时（不要求配置 provider API key）。用于 GET /v1/models 在无 key 时仍可返回列表。 */
+export function getVisibleModelsFromConfigOnly(
+  registry: ModelRegistry,
+  providerRegistry: ProviderDescriptor[],
+  request: import('node:http').IncomingMessage,
+): { models: ModelRegistration[]; defaultModel?: ModelRegistration } {
+  const tenantPolicy = getTenantPolicy(getTenantId(request))
+  const filteredProviderRegistry = filterProviderRegistryForTenant(providerRegistry, tenantPolicy)
+  const configProviderIds = filteredProviderRegistry.map((p) => p.id)
+  const models = filterModelsForRuntime(registry.list(), tenantPolicy, configProviderIds)
   const visibleRegistry = new ModelRegistry()
   visibleRegistry.registerMany(models)
 
